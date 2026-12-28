@@ -3,13 +3,15 @@ name: Build Novograd
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Set up Java 21
@@ -25,9 +27,17 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip -o Novograd_Fabric_1.21.1_fixed.zip -d project
+          mkdir -p project
+          unzip -o Novograd_Fabric_1.21.1_fix2.zip -d project
           PROJECT_DIR=$(find project -name build.gradle -printf '%h\n' | head -1)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ОШИБКА: build.gradle не найден!"
+            exit 1
+          fi
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Найден проект: $PROJECT_DIR"
 
       - name: Build mod
         run: |
@@ -39,3 +49,4 @@ jobs:
         with:
           name: Novograd-Mod
           path: project/**/build/libs/*.jar
+          if-no-files-found: error
