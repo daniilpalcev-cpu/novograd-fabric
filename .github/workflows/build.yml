@@ -3,8 +3,7 @@ name: Build Novograd
 on:
   workflow_dispatch:
   push:
-    paths:
-      - '.github/workflows/build.yml'
+    branches: [main]
 
 jobs:
   build:
@@ -19,19 +18,24 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+
       - name: Extract project
         run: |
           unzip -o Novograd_Fabric_1.21.1_fixed.zip -d project
-          find project -name build.gradle -exec dirname {} \; | head -1 > project_dir.txt
+          PROJECT_DIR=$(find project -name build.gradle -printf '%h\n' | head -1)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Build mod
         run: |
-          cd "$(cat project_dir.txt)"
-          chmod +x gradlew || true
-          gradle build
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon
 
       - name: Upload mod
         uses: actions/upload-artifact@v4
         with:
           name: Novograd-Mod
-          path: project/**/*.jar
+          path: project/**/build/libs/*.jar
